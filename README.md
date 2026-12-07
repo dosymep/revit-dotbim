@@ -161,14 +161,16 @@ artifacts/
 
 ### Versioning
 
-Base version lives in `Directory.Build.props` (`2.0.0`).
+Base version lives in `Directory.Build.props` (`2.0.0`). Builds set `Version` from git context; Revit year and commit hash go into `InformationalVersion`.
 
-| Context                 | Example assembly version        |
-|:------------------------|:--------------------------------|
-| Local / CI branch build | `2.0.0-{commit}.{revitVersion}` |
-| GitHub tag `v2.1.0`     | `2.1.0.{revitVersion}`          |
+| Context | `Version` | `InformationalVersion` (example) |
+|:--------|:----------|:---------------------------------|
+| `main` (releases) | `2.0.0` | `2.0.0+revit.2025.sha.abc1234` |
+| `develop` | `2.0.0-beta.N` | `2.0.0-beta.12+revit.2025.sha.abc1234` |
+| Other branches | `2.0.0-alpha.N` | `2.0.0-alpha.3+revit.2025.branch.feature-x.sha.abc1234` |
+| GitHub tag `v2.1.0` | `2.1.0` | `2.1.0+revit.2025.sha.abc1234` |
 
-On `v*` tags, GitHub Actions also creates a release and uploads `artifacts/*`.
+`N` is the commit count on the current branch. On `v*` tags, GitHub Actions also creates a release and uploads `artifacts/*`.
 
 ## Samples
 

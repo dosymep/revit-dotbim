@@ -4,13 +4,10 @@ using Build.Versioning;
 
 using Microsoft.Extensions.Options;
 
-using ModularPipelines.Attributes;
+using ModularPipelines;
 using ModularPipelines.Context;
-using ModularPipelines.DotNet.Extensions;
 using ModularPipelines.DotNet.Options;
 using ModularPipelines.Git;
-using ModularPipelines.Git.Extensions;
-using ModularPipelines.Modules;
 
 namespace Build.Modules;
 
@@ -24,8 +21,8 @@ public sealed class BuildModule : Module {
         _versions = versions;
     }
 
-    protected override async Task ExecuteModuleAsync(IModuleContext context, CancellationToken cancellationToken) {
-        var git = context.Git().Information;
+    protected override async Task ExecuteAsync(IModuleContext context, CancellationToken cancellationToken) {
+        GitRepositoryInfo git = await context.Tools.Git.Information.GetRequiredInfoAsync(cancellationToken);
 
         foreach(string revitVersion in _options.RevitVersions) {
             await BuildProjectAsync(context, git, revitVersion, cancellationToken);
@@ -34,7 +31,7 @@ public sealed class BuildModule : Module {
 
     private async Task BuildProjectAsync(
         IModuleContext context,
-        IGitInformation git,
+        GitRepositoryInfo git,
         string revitVersion,
         CancellationToken cancellationToken) {
         string outputDirectory = _options.GetOutputDirectory(revitVersion);
@@ -42,20 +39,19 @@ public sealed class BuildModule : Module {
             Directory.Delete(outputDirectory, recursive: true);
         }
 
-        await context.DotNet()
-            .Build(
-                new DotNetBuildOptions {
-                    ProjectSolution = _options.ProjectPath,
-                    Configuration = _options.Configuration,
-                    NoRestore = false,
-                    NoIncremental = true,
-                    Arguments = ["--force"],
-                    Properties = [
-                        ("RevitVersion", revitVersion),
-                        ("OutputPath", FileSystemHelpers.EnsureTrailingSlash(outputDirectory)),
-                        .._versions.PropertiesFor(git, revitVersion),
-                    ]
-                },
-                cancellationToken: cancellationToken);
+        await context.Tools.DotNet.BuildAsync(
+            new DotNetBuildOptions {
+                ProjectSolution = _options.ProjectPath,
+                Configuration = _options.Configuration,
+                NoRestore = false,
+                NoIncremental = true,
+                Arguments = ["--force"],
+                Properties = [
+                    ("RevitVersion", revitVersion),
+                    ("OutputPath", FileSystemHelpers.EnsureTrailingSlash(outputDirectory)),
+                    .._versions.PropertiesFor(git, revitVersion),
+                ]
+            },
+            cancellationToken: cancellationToken);
     }
 }

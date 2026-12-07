@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using ModularPipelines;
-using ModularPipelines.Extensions;
 
 using Build.Helpers;
 using Build.Modules;
@@ -43,4 +42,4 @@ builder.AddModule<RestoreModule>();
 builder.AddModule<BuildModule>();
 builder.AddModule<PackageModule>();
 
-await builder.Build().RunAsync();
+await builder.RunAsync();

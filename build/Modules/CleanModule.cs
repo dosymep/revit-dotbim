@@ -2,8 +2,8 @@ using Build.Options;
 
 using Microsoft.Extensions.Options;
 
+using ModularPipelines;
 using ModularPipelines.Context;
-using ModularPipelines.Modules;
 
 namespace Build.Modules;
 
@@ -14,7 +14,7 @@ public sealed class CleanModule : Module {
         _options = options.Value;
     }
 
-    protected override Task ExecuteModuleAsync(IModuleContext context, CancellationToken cancellationToken) {
+    protected override Task ExecuteAsync(IModuleContext context, CancellationToken cancellationToken) {
         DeleteDirectory(_options.BinDirectory);
         DeleteDirectory(_options.ArtifactsDirectory);
 

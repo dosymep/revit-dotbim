@@ -88,10 +88,12 @@ More details: [README.md](README.md).
 ## Versioning
 
 - Base version: `Directory.Build.props`
-- Branch / local CI builds: `{base}-{commit}.{revitVersion}`
-- Tag builds (`v*`): `{tagWithoutV}.{revitVersion}` (from `GITHUB_REF` / `GITHUB_REF_NAME`)
+- `main` (releases): `{base}` → InformationalVersion `{base}+revit.{year}.sha.{hash}`
+- `develop`: `{base}-beta.{N}` → InformationalVersion with `revit` + `sha`
+- Other branches: `{base}-alpha.{N}` → InformationalVersion with `revit` + `branch` + `sha`
+- Tag builds (`v*`): `{tagWithoutV}` → InformationalVersion with `revit` + `sha`
 
-Bump the base version in `Directory.Build.props` when preparing a release, then push a matching `v*` tag.
+`N` is the commit count on the current branch. Bump the base version in `Directory.Build.props` when preparing a release, then push a matching `v*` tag.
 
 ## Testing
 

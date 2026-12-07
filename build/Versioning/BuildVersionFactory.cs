@@ -1,99 +1,117 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 using ModularPipelines.Git;
 
 namespace Build.Versioning;
 
-public sealed class BuildVersionFactory {
+public sealed partial class BuildVersionFactory {
     private readonly string _prefix;
 
     public BuildVersionFactory(string solutionRoot) {
-        _prefix = TryReadTagVersion() ?? ReadPrefix(solutionRoot);
+        _prefix = ReadPrefix(solutionRoot);
     }
 
-    public string ForRevit(IGitInformation git, string revitVersion) {
-        string hash = FirstNonEmpty(git.LastCommitShortSha, git.LastCommitSha)
-            ?? throw new InvalidOperationException("Git commit hash is unavailable.");
+    public string CreateVersion(GitRepositoryInfo git) {
+        if(!string.IsNullOrWhiteSpace(git.Tag)) {
+            return git.Tag.TrimStart('v', 'V');
+        }
 
-        return $"{_prefix}-{ToCommitToken(hash)}.{revitVersion}";
+        string? stage = GetStage(git);
+
+        return stage is null
+            ? _prefix
+            : $"{_prefix}-{stage}.{git.CommitsOnBranch ?? 0}";
     }
 
-    public (string Name, string Value)[] PropertiesFor(IGitInformation git, string revitVersion) {
-        string version = ForRevit(git, revitVersion);
+    public string CreateInformationalVersion(
+        GitRepositoryInfo git,
+        string? revitVersion = null) {
+        var metadata = new List<string>();
+
+        if(!string.IsNullOrWhiteSpace(revitVersion)) {
+            metadata.Add($"revit.{NormalizeRevitVersion(revitVersion)}");
+        }
+
+        if(string.IsNullOrWhiteSpace(git.Tag) && GetStage(git) == "alpha") {
+            metadata.Add($"branch.{NormalizeBranch(GetBranch(git))}");
+        }
+
+        string hash = git.LastCommitShortSha
+                      ?? git.LastCommitSha
+                      ?? throw new InvalidOperationException(
+                          "Git commit hash is unavailable.");
+
+        metadata.Add($"sha.{hash}");
+
+        string version = CreateVersion(git);
+        string separator = version.Contains('+') ? "." : "+";
+
+        return version + separator + string.Join(".", metadata);
+    }
+
+    public (string Name, string Value)[] PropertiesFor(
+        GitRepositoryInfo git,
+        string? revitVersion = null) {
         return [
-            ("Version", version),
-            ("InformationalVersion", version),
-            ("IncludeSourceRevisionInInformationalVersion", "false"),
+            ("Version", CreateVersion(git)),
+            ("InformationalVersion", CreateInformationalVersion(git, revitVersion)),
+            ("IncludeSourceRevisionInInformationalVersion", "false")
         ];
     }
 
-    private static string? TryReadTagVersion() {
-        string? refType = Environment.GetEnvironmentVariable("GITHUB_REF_TYPE");
-        string? refName = Environment.GetEnvironmentVariable("GITHUB_REF_NAME");
-
-        if(string.Equals(refType, "tag", StringComparison.OrdinalIgnoreCase)
-           && !string.IsNullOrWhiteSpace(refName)) {
-            return NormalizeTagVersion(refName);
-        }
-
-        string? gitRef = Environment.GetEnvironmentVariable("GITHUB_REF");
-        if(!string.IsNullOrWhiteSpace(gitRef)
-           && gitRef.StartsWith("refs/tags/", StringComparison.OrdinalIgnoreCase)) {
-            return NormalizeTagVersion(gitRef["refs/tags/".Length..]);
-        }
-
-        return null;
+    private static string? GetStage(GitRepositoryInfo git) {
+        return GetBranch(git) switch {
+            "main" => null,
+            "develop" => "beta",
+            _ => "alpha"
+        };
     }
 
-    private static string NormalizeTagVersion(string tag) {
-        string version = tag.Trim();
-        if(version.StartsWith('v') || version.StartsWith('V')) {
-            version = version[1..];
-        }
+    private static string GetBranch(GitRepositoryInfo git) {
+        string branch = git.BranchName ?? "unknown";
+        return BranchRegex.Replace(branch, "");
+    }
 
-        if(string.IsNullOrWhiteSpace(version)) {
-            throw new InvalidOperationException($"Tag '{tag}' does not contain a version.");
+    private static string NormalizeBranch(string branch) {
+        string result = NormalizeBranchRegex.Replace(branch, "-").Trim('-');
+
+        return result.Length > 0
+            ? result
+            : "unknown";
+    }
+
+    private static string NormalizeRevitVersion(string version) {
+        version = version.Trim();
+
+        if(!IsRevitVersionRegex.IsMatch(version)) {
+            throw new ArgumentException($"Invalid Revit version: '{version}'.", nameof(version));
         }
 
         return version;
     }
 
-    private static string? FirstNonEmpty(params string?[] values) {
-        return values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
-    }
-
     private static string ReadPrefix(string solutionRoot) {
-        string propsPath = Path.Combine(solutionRoot, "Directory.Build.props");
-        string? version = XDocument.Load(propsPath)
+        string path = Path.Combine(solutionRoot, "Directory.Build.props");
+
+        string? version = XDocument.Load(path)
             .Descendants("Version")
             .FirstOrDefault()
-            ?.Value
-            .Trim();
+            ?.Value.Trim();
 
         if(string.IsNullOrWhiteSpace(version)) {
-            throw new InvalidOperationException($"Version element was not found in {propsPath}.");
+            throw new InvalidOperationException($"Version was not found in '{path}'.");
         }
 
-        int suffixIndex = version.IndexOf('-');
-        return suffixIndex >= 0 ? version[..suffixIndex] : version;
+        return version.Split('-', '+')[0];
     }
 
-    private static string ToCommitToken(string commitHash) {
-        string hash = commitHash.Trim().ToLowerInvariant();
-        if(hash.Length > 7) {
-            hash = hash[..7];
-        }
+    [GeneratedRegex(@"^refs/heads/")]
+    private static partial Regex BranchRegex { get; }
 
-        if(hash.Length == 0) {
-            throw new InvalidOperationException("Commit hash is empty.");
-        }
+    [GeneratedRegex(@"[^a-zA-Z0-9-]+")]
+    private static partial Regex NormalizeBranchRegex { get; }
 
-        foreach(char character in hash) {
-            if(character is < '0' or > '9') {
-                return hash;
-            }
-        }
-
-        return "g" + hash;
-    }
+    [GeneratedRegex(@"^[0-9]+(\.[0-9]+)*$")]
+    private static partial Regex IsRevitVersionRegex { get; }
 }
