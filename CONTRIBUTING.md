@@ -93,7 +93,8 @@ More details: [README.md](README.md).
 - Other branches: `{base}-alpha.{N}` → InformationalVersion with `revit` + `branch` + `sha`
 - Tag builds (`v*`): `{tagWithoutV}` → InformationalVersion with `revit` + `sha`
 
-`N` is the commit count on the current branch. Bump the base version in `Directory.Build.props` when preparing a release, then push a matching `v*` tag.
+`N` is the commit count on the current branch. Bump the base version in `Directory.Build.props` when preparing a
+release, then push a matching `v*` tag.
 
 ## Testing
 

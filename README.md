@@ -161,20 +161,23 @@ artifacts/
 
 ### Versioning
 
-Base version lives in `Directory.Build.props` (`2.0.0`). Builds set `Version` from git context; Revit year and commit hash go into `InformationalVersion`.
+Base version lives in `Directory.Build.props` (`2.0.0`). Builds set `Version` from git context; Revit year and commit
+hash go into `InformationalVersion`.
 
-| Context | `Version` | `InformationalVersion` (example) |
-|:--------|:----------|:---------------------------------|
-| `main` (releases) | `2.0.0` | `2.0.0+revit.2025.sha.abc1234` |
-| `develop` | `2.0.0-beta.N` | `2.0.0-beta.12+revit.2025.sha.abc1234` |
-| Other branches | `2.0.0-alpha.N` | `2.0.0-alpha.3+revit.2025.branch.feature-x.sha.abc1234` |
-| GitHub tag `v2.1.0` | `2.1.0` | `2.1.0+revit.2025.sha.abc1234` |
+| Context             | `Version`       | `InformationalVersion` (example)                        |
+|:--------------------|:----------------|:--------------------------------------------------------|
+| `main` (releases)   | `2.0.0`         | `2.0.0+revit.2025.sha.abc1234`                          |
+| `develop`           | `2.0.0-beta.N`  | `2.0.0-beta.12+revit.2025.sha.abc1234`                  |
+| Other branches      | `2.0.0-alpha.N` | `2.0.0-alpha.3+revit.2025.branch.feature-x.sha.abc1234` |
+| GitHub tag `v2.1.0` | `2.1.0`         | `2.1.0+revit.2025.sha.abc1234`                          |
 
-`N` is the commit count on the current branch. On `v*` tags, GitHub Actions also creates a release and uploads `artifacts/*`.
+`N` is the commit count on the current branch. On `v*` tags, GitHub Actions also creates a release and uploads
+`artifacts/*`.
 
 ## Samples
 
-The [`samples/`](samples/) folder contains Autodesk Revit sample models grouped by Revit year, plus exported `.bim` files where available.
+The [`samples/`](samples/) folder contains Autodesk Revit sample models grouped by Revit year, plus exported `.bim`
+files where available.
 
 ![Sample export preview](samples/sample.png)
 
@@ -195,14 +198,15 @@ samples/
     rac_basic_sample_project.bim   # present for some years
 ```
 
-| Path | Contents |
-| :--- | :--- |
-| `samples/{year}/` | Revit sample project for that year (`2018`–`2027`) |
+| Path                   | Contents                                                                   |
+|:-----------------------|:---------------------------------------------------------------------------|
+| `samples/{year}/`      | Revit sample project for that year (`2018`–`2027`)                         |
 | `samples/{year}/*.rvt` | Source model (`rac_basic_sample_project` or `rac_advanced_sample_project`) |
-| `samples/{year}/*.bim` | Exported dotbim file (when present) |
-| `samples/sample.png` | Preview of an exported model |
+| `samples/{year}/*.bim` | Exported dotbim file (when present)                                        |
+| `samples/sample.png`   | Preview of an exported model                                               |
 
-Open the matching `.rvt` in Revit, run **Export DotBim**, and compare the result with the `.bim` next to it when one is checked in.
+Open the matching `.rvt` in Revit, run **Export DotBim**, and compare the result with the `.bim` next to it when one is
+checked in.
 
 ## Contributing
 
