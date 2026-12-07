@@ -28,7 +28,6 @@ public sealed partial class BuildVersionFactory {
     }
 
     public string CreateInformationalVersion(GitRepositoryInfo git, string? revitVersion = null) {
-
         var metadata = new List<string>();
 
         if(!string.IsNullOrWhiteSpace(revitVersion)) {
@@ -41,8 +40,7 @@ public sealed partial class BuildVersionFactory {
 
         string hash = git.LastCommitShortSha
                       ?? git.LastCommitSha
-                      ?? throw new InvalidOperationException(
-                          "Git commit hash is unavailable.");
+                      ?? throw new InvalidOperationException("Git commit hash is unavailable.");
 
         metadata.Add($"sha.{hash}");
 
@@ -110,9 +108,7 @@ public sealed partial class BuildVersionFactory {
         version = version.Trim();
 
         if(!IsRevitVersionRegex.IsMatch(version)) {
-            throw new ArgumentException(
-                $"Invalid Revit version: '{version}'.",
-                nameof(version));
+            throw new ArgumentException($"Invalid Revit version: '{version}'.", nameof(version));
         }
 
         return version;
@@ -127,8 +123,7 @@ public sealed partial class BuildVersionFactory {
             ?.Value.Trim();
 
         if(string.IsNullOrWhiteSpace(version)) {
-            throw new InvalidOperationException(
-                $"Version was not found in '{path}'.");
+            throw new InvalidOperationException($"Version was not found in '{path}'.");
         }
 
         return version;
