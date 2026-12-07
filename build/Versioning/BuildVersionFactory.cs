@@ -7,14 +7,17 @@ namespace Build.Versioning;
 
 public sealed partial class BuildVersionFactory {
     private readonly string _prefix;
+    private readonly string? _gitHubRef;
 
     public BuildVersionFactory(string solutionRoot) {
-        _prefix = ReadPrefix(solutionRoot);
+        _prefix =  ReadVersion(solutionRoot).Split('-', '+')[0];
+        _gitHubRef = Environment.GetEnvironmentVariable("GITHUB_REF");
     }
 
     public string CreateVersion(GitRepositoryInfo git) {
-        if(!string.IsNullOrWhiteSpace(git.Tag)) {
-            return git.Tag.TrimStart('v', 'V');
+        string? tagged = TryGetExactTagVersion();
+        if(tagged is not null) {
+            return tagged;
         }
 
         string? stage = GetStage(git);
@@ -24,16 +27,15 @@ public sealed partial class BuildVersionFactory {
             : $"{_prefix}-{stage}.{git.CommitsOnBranch ?? 0}";
     }
 
-    public string CreateInformationalVersion(
-        GitRepositoryInfo git,
-        string? revitVersion = null) {
+    public string CreateInformationalVersion(GitRepositoryInfo git, string? revitVersion = null) {
+
         var metadata = new List<string>();
 
         if(!string.IsNullOrWhiteSpace(revitVersion)) {
             metadata.Add($"revit.{NormalizeRevitVersion(revitVersion)}");
         }
 
-        if(string.IsNullOrWhiteSpace(git.Tag) && GetStage(git) == "alpha") {
+        if(TryGetExactTagVersion() is null && GetStage(git) == "alpha") {
             metadata.Add($"branch.{NormalizeBranch(GetBranch(git))}");
         }
 
@@ -60,7 +62,21 @@ public sealed partial class BuildVersionFactory {
         ];
     }
 
-    private static string? GetStage(GitRepositoryInfo git) {
+    private string? TryGetExactTagVersion() {
+        const string tagPrefix = "refs/tags/";
+
+        if(_gitHubRef?.StartsWith(tagPrefix, StringComparison.Ordinal) != true) {
+            return null;
+        }
+
+        string tag = _gitHubRef[tagPrefix.Length..].Trim();
+
+        return string.IsNullOrWhiteSpace(tag)
+            ? null
+            : tag.TrimStart('v', 'V');
+    }
+
+    private string? GetStage(GitRepositoryInfo git) {
         return GetBranch(git) switch {
             "main" => null,
             "develop" => "beta",
@@ -68,8 +84,17 @@ public sealed partial class BuildVersionFactory {
         };
     }
 
-    private static string GetBranch(GitRepositoryInfo git) {
-        string branch = git.BranchName ?? "unknown";
+    private string GetBranch(GitRepositoryInfo git) {
+        const string branchPrefix = "refs/heads/";
+
+        if(_gitHubRef?.StartsWith(branchPrefix, StringComparison.Ordinal) == true) {
+            return _gitHubRef[branchPrefix.Length..];
+        }
+
+        string branch = Environment.GetEnvironmentVariable("GITHUB_HEAD_REF")
+                        ?? git.BranchName
+                        ?? "unknown";
+
         return BranchRegex.Replace(branch, "");
     }
 
@@ -85,13 +110,15 @@ public sealed partial class BuildVersionFactory {
         version = version.Trim();
 
         if(!IsRevitVersionRegex.IsMatch(version)) {
-            throw new ArgumentException($"Invalid Revit version: '{version}'.", nameof(version));
+            throw new ArgumentException(
+                $"Invalid Revit version: '{version}'.",
+                nameof(version));
         }
 
         return version;
     }
 
-    private static string ReadPrefix(string solutionRoot) {
+    private static string ReadVersion(string solutionRoot) {
         string path = Path.Combine(solutionRoot, "Directory.Build.props");
 
         string? version = XDocument.Load(path)
@@ -100,10 +127,11 @@ public sealed partial class BuildVersionFactory {
             ?.Value.Trim();
 
         if(string.IsNullOrWhiteSpace(version)) {
-            throw new InvalidOperationException($"Version was not found in '{path}'.");
+            throw new InvalidOperationException(
+                $"Version was not found in '{path}'.");
         }
 
-        return version.Split('-', '+')[0];
+        return version;
     }
 
     [GeneratedRegex(@"^refs/heads/")]
