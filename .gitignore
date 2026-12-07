@@ -398,3 +398,5 @@ FodyWeavers.xsd
 **/.idea/**/modules.xml
 
 .idea
+# ModularPipelines
+.modularpipelines/run-history/
